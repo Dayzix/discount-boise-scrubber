@@ -1,0 +1,33 @@
+{
+  "name": "auction-close-csv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Node.js + Playwright local demo that builds an auction-close CSV in Boise time.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "demo": "node src/demo.js",
+    "fb:login": "node src/facebook/cli.js login",
+    "fb:auth": "node src/facebook/cli.js auth",
+    "fb:logout": "node src/facebook/cli.js logout",
+    "fb:discover": "node src/facebook/cli.js discover",
+    "fb:test": "node src/facebook/cli.js test",
+    "fb:check": "node src/facebook/cli.js check",
+    "fb:brain": "node src/facebook/cli.js brain",
+    "fb:nightly": "node src/facebook/cli.js nightly",
+    "fb:connect": "node src/facebook/cli.js connect",
+    "fb:publish": "node src/facebook/cli.js publish",
+    "fb:preview": "node src/facebook/cli.js preview",
+    "fb:nightmode": "node src/facebook/cli.js nightmode",
+    "fb:nightmode:on": "node src/facebook/cli.js nightmode --project-mode --enable",
+    "fb:nightmode:off": "node src/facebook/cli.js nightmode --project-mode --disable",
+    "fb:nightmode:status": "node src/facebook/cli.js nightmode --project-mode --status",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "playwright": "^1.66.1"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+output/
+imports/
+.private/
+build/
+dist/
+test-results/
+.DS_Store
+backups/
+logs/
+Reports/
+nightly-state/
+playwright-browsers/
+runtime/
+updater-state.json
+*.log
