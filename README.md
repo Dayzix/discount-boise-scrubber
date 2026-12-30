@@ -18,6 +18,33 @@ An AirDrop-ready zip is at `dist/Discount Boise Scrubber.zip` (~240 MB; app ~517
 
 The app bundles its own Node runtime, app scripts, `node_modules`, and Playwright Chromium, so it is self-contained.
 
+**DMG install + GitHub auto-updates (the warehouse Mac)**
+
+- **AirDrop `dist/Discount Boise Scrubber.dmg`** (Desktop copy:
+  `~/Desktop/Discount Boise Scrubber.dmg`, ~243 MB). Open the DMG and drag
+  **Discount Boise Scrubber.app** into **Applications**; right-click → **Open**
+  the first time (ad-hoc signed). No project folder, Node install or Terminal
+  commands are needed on the warehouse Mac.
+- On first launch the app copies its bundled live source into
+  `~/Library/Application Support/Discount Boise Scrubber/project` and installs
+  the `com.discountboise.scrubber.updater` LaunchAgent. Every 3 minutes the
+  updater checks the **public GitHub repo**
+  [`github.com/Dayzix/discount-boise-scrubber`](https://github.com/Dayzix/discount-boise-scrubber)
+  `main` branch, downloads the new source tarball, syntax-checks it, skips
+  dependency changes (those need a new DMG) and skips while a nightly run is
+  active, then atomically swaps the managed `src/` folder. New scraper, sheet,
+  sync, retry and alert logic applies with no human action on the Mac.
+- **To push updates:** from this MacBook in the `Facebook Group Scrub` folder,
+  commit and `git push origin main`. The warehouse Mac applies `main` within
+  about 3 minutes. Swift UI binary changes still require rebuilding the app and
+  DMG (`./scripts/build-dmg.sh`); Node fixes do not. Secrets/data are gitignored;
+  the repo is source-only.
+- **Only one Mac runs the Scrubber:** Night Mode is OFF on the development
+  MacBook. On the warehouse Mac: install from the DMG, click **Sign In**, enable
+  **Night Mode** (Control Room → Control), and approve **Discount Boise
+  Scrubber** once in Admin → Devices. The app auto-registers; there is no
+  Connect/sync button. Keep that Mac plugged in, awake and logged in.
+
 **Interface**
 - **Night Workshop** is the only thing on the main screen: four small animated bots — **Scout** (find posts), **Reader** (read bids), **Tally** (build sheet) and **Courier** (send to iPhone) — work at their desks with speech bubbles, glowing laptops, drifting bid notes, a progress bar and a small confetti finish. Everything else is tucked away so the app is calm and satisfying to watch.
 - A single row of results under the stage shows **Total bids**, **Sold**, **No bids** and **Needs review** from the latest sheet; the main buttons are **Run Auction Night**, **Test 20 Posts** and **Stop Run** while working.
