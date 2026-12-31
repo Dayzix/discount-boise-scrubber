@@ -449,6 +449,8 @@ final class AppModel: ObservableObject {
     @Published var isCheckingCloud = false
     @Published var cloudError: String?
     @Published var sourceVersionShort = "local"
+    @Published var botThoughtPools: [String: [String]] = [:]
+    @Published var botThoughtRotation = 0
     @Published var scheduledIsRunning = false
     @Published var scheduledLogText = ""
     @Published var scheduledProgressText = ""
@@ -463,6 +465,10 @@ final class AppModel: ObservableObject {
     private var lastScheduledSyncCheck = Date.distantPast
     private var lastNightModePoll = Date.distantPast
     private var lastVersionCheck = Date.distantPast
+    private var lastDeepSeekCheck = Date.distantPast
+    private var lastThoughtFetch = Date.distantPast
+    private var lastThoughtRotation = Date.distantPast
+    private var isFetchingThoughts = false
     private var isSyncingReports = false
     private var lastReportSyncError: String?
     private var loginCheckCompletions: [(Bool) -> Void] = []
@@ -520,6 +526,24 @@ final class AppModel: ObservableObject {
                         self.sourceVersionShort = next
                     }
                 }
+                if Date().timeIntervalSince(self.lastDeepSeekCheck) >= 30 {
+                    self.lastDeepSeekCheck = Date()
+                    let configured = AppModel.checkDeepSeekKey()
+                    if configured != self.deepSeekConfigured {
+                        self.deepSeekConfigured = configured
+                    }
+                }
+                if !self.isRunning, !self.scheduledIsRunning, self.deepSeekConfigured,
+                   !self.isFetchingThoughts,
+                   Date().timeIntervalSince(self.lastThoughtFetch) >= 900 {
+                    self.lastThoughtFetch = Date()
+                    self.fetchBotThoughts()
+                }
+                if !self.isRunning, !self.scheduledIsRunning, !self.botThoughtPools.isEmpty,
+                   Date().timeIntervalSince(self.lastThoughtRotation) >= 10 {
+                    self.lastThoughtRotation = Date()
+                    self.botThoughtRotation &+= 1
+                }
             }
         }
 
@@ -568,6 +592,35 @@ final class AppModel: ObservableObject {
             }
         }
         return logical
+    }
+
+    private func fetchBotThoughts() {
+        guard !isFetchingThoughts else { return }
+        isFetchingThoughts = true
+        runCLIJSON(["thoughts", "--count", "6"], timeout: 40) { [weak self] result in
+            guard let self else { return }
+            self.isFetchingThoughts = false
+            guard case .success(let data) = result,
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  (object["ok"] as? Bool) == true,
+                  let raw = object["thoughts"] as? [String: Any] else {
+                return
+            }
+            var pools: [String: [String]] = [:]
+            for (key, value) in raw {
+                guard let list = value as? [String] else { continue }
+                let cleaned = list
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                if !cleaned.isEmpty {
+                    pools[key] = cleaned
+                }
+            }
+            if !pools.isEmpty {
+                self.botThoughtPools = pools
+                self.botThoughtRotation &+= 1
+            }
+        }
     }
 
     static func readSourceVersionShort(dataDir: URL) -> String {
@@ -2915,19 +2968,23 @@ struct WorkshopBotStation: View {
     private var dreamBubble: some View {
         let drift = sin(time * 1.15 + bot.phase) * 2.0
         let alpha = 0.84 + 0.12 * sin(time * 1.45 + bot.phase)
+        let text = bubble.isEmpty ? "Dreaming of 30% or more" : bubble
         return VStack(spacing: 3) {
-            HStack(spacing: 4) {
+            HStack(alignment: .top, spacing: 4) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(WorkshopTheme.amber)
-                Text("Dreaming of 30% or more")
+                Text(text)
                     .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(WorkshopTheme.cream.opacity(0.92))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.68)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
+            .frame(maxWidth: 186)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(bot.color.opacity(0.11))
@@ -3011,6 +3068,13 @@ struct WorkshopStageView: View {
     }
 
     private func bubble(for index: Int) -> String {
+        if phase == .sleeping {
+            let bot = workshopBots[index]
+            if let pool = model.botThoughtPools[bot.id], !pool.isEmpty {
+                return pool[(model.botThoughtRotation + index) % pool.count]
+            }
+            return "Dreaming of 30% or more"
+        }
         guard phase.activeIndex == index else { return "" }
         let raw = model.missionProgressText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !raw.isEmpty {

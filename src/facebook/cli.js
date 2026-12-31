@@ -68,6 +68,7 @@ import {
   SCRAPER_ALERT_KINDS,
   writePendingPublishMarker,
 } from './cloud.js';
+import { generateBotThoughts } from './bot-thoughts.js';
 import { runFacebookBatch } from './reader.js';
 import {
   clearPassMarker,
@@ -1402,6 +1403,23 @@ async function runPreview(argv) {
   console.log('Copy it into the simulator app Documents folder as bids-preview.json, then launch with -dayzixBidsPreview YES.');
 }
 
+async function runThoughts(argv) {
+  const { values, flags } = parseArgs(argv, {
+    values: ['--count', '--ai-model'],
+    flags: ['--help'],
+  });
+  if (flags.help) {
+    console.log('Usage: node src/facebook/cli.js thoughts [--count 6] [--ai-model deepseek-flash]');
+    return;
+  }
+  const count = Math.min(12, Math.max(1, Number.parseInt(values['--count'] || '6', 10) || 6));
+  const result = await generateBotThoughts({
+    model: values['--ai-model'] || DEFAULT_DEEPSEEK_MODEL,
+    count,
+  });
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+}
+
 async function runAlert(argv) {
   const { values, flags } = parseArgs(argv, {
     values: ['--date', '--kind', '--message', '--stage', '--post-url', '--detail'],
@@ -1928,6 +1946,9 @@ async function main() {
       return;
     case 'alert':
       await runAlert(argv);
+      return;
+    case 'thoughts':
+      await runThoughts(argv);
       return;
     case 'nightmode':
       await runNightMode(argv);

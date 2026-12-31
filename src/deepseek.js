@@ -90,6 +90,7 @@ export async function deepseekJson({
   system = SYSTEM_PROMPT,
   user,
   maxTokens = DEFAULT_MAX_TOKENS,
+  temperature = 0.2,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = fetch,
 }) {
@@ -105,7 +106,7 @@ export async function deepseekJson({
     },
     body: JSON.stringify({
       model,
-      temperature: 0.2,
+      temperature,
       max_tokens: maxTokens,
       response_format: { type: 'json_object' },
       messages: [
