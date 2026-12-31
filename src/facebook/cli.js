@@ -907,6 +907,11 @@ async function runTest(argv) {
         profileDir,
         headless: !flags['--headed'],
         now: new Date(),
+        onFallback: ({ targetDateKey }) => {
+          console.log(
+            `Group feed reached the end without matching ${targetDateKey} posts; trying historical search waves instead...`,
+          );
+        },
         onWave: ({ index, total, query }) => {
           if (total > 1) {
             console.log(`  wave ${index}/${total}: search "${query}"`);
@@ -1222,6 +1227,11 @@ async function runDiscover(argv) {
       profileDir,
       headless: !flags['--headed'],
       now: new Date(),
+      onFallback: ({ targetDateKey }) => {
+        console.log(
+          `Group feed reached the end without matching ${targetDateKey} posts; trying historical search waves instead...`,
+        );
+      },
       onWave: ({ index, total, query, discovered }) => {
         console.log(
           `  wave ${index}/${total} (${discovered} merged): search "${query}"`,
@@ -1580,6 +1590,11 @@ async function runNightly(argv) {
         profileDir,
         headless: !flags['--headed'],
         now: new Date(),
+        onFallback: ({ targetDateKey }) => {
+          console.log(
+            `Group feed reached the end without matching ${targetDateKey} posts; trying historical search waves instead...`,
+          );
+        },
         onWave: ({ index, total, query }) => {
           if (total > 1) {
             console.log(`  wave ${index}/${total}: search "${query}"`);

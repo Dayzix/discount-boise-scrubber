@@ -620,10 +620,23 @@ export async function discoverAllAuctionPostsForDate(options = {}) {
   const historical = targetDateKey < todayKey;
 
   if (options.forceFeed) {
-    return discoverAuctionPosts({ ...options, targetDateKey, now, searchQuery: '' });
-  }
-
-  if (!historical || explicitSearch) {
+    try {
+      const feedResult = await discoverAuctionPosts({ ...options, targetDateKey, now, searchQuery: '' });
+      if (!historical || feedResult.posts.length > 0) {
+        return feedResult;
+      }
+    } catch (error) {
+      // A past-date feed scan can stall after today's/newer cards with 0
+      // matching lots. Fall back to the historical search waves instead of
+      // failing a backfill that `--feed` can no longer reach.
+      if (!historical || error?.exitCode !== 5) {
+        throw error;
+      }
+    }
+    if (options.onFallback) {
+      await options.onFallback({ targetDateKey });
+    }
+  } else if (!historical || explicitSearch) {
     return discoverAuctionPosts({ ...options, targetDateKey, now });
   }
 
