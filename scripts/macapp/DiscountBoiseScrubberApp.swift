@@ -426,6 +426,7 @@ final class AppModel: ObservableObject {
     @Published var currentTask = ""
     @Published var log = ""
     @Published var lastExitCode: Int32?
+    private var currentRunOutput = ""
     @Published var deepSeekConfigured = false
     @Published var stats: SheetStats?
     @Published var briefing: BrainBriefing?
@@ -702,7 +703,10 @@ final class AppModel: ObservableObject {
     }
 
     private func updateProgressFromLog() {
-        if let parsed = parseProgress(in: log) {
+        // Parse only this run's output. The visible log keeps history, so
+        // parsing `log` would instantly show the previous run's last
+        // "read X/Y" line while the new run is still discovering posts.
+        if let parsed = parseProgress(in: currentRunOutput) {
             progressText = parsed.text
             progressFraction = parsed.fraction
         }
@@ -1307,6 +1311,7 @@ final class AppModel: ObservableObject {
         isRunning = true
         currentTask = title
         lastExitCode = nil
+        currentRunOutput = ""
         progressText = "Starting..."
         progressFraction = nil
         startedAt = Date()
@@ -1327,6 +1332,10 @@ final class AppModel: ObservableObject {
             let data = handle.availableData
             guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
             DispatchQueue.main.async {
+                self?.currentRunOutput += text
+                if self?.currentRunOutput.count ?? 0 > 140_000 {
+                    self?.currentRunOutput = String((self?.currentRunOutput ?? "").suffix(110_000))
+                }
                 self?.appendLog(text)
                 self?.updateProgressFromLog()
             }
