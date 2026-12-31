@@ -2513,28 +2513,28 @@ struct WorkshopSleepingHead: View {
 
     var body: some View {
         let t = time
-        let closedEye: CGFloat = 2.4
         let peek = style == .sideways && sin(t * 0.85) > 0.9
-        let secondEyeHeight: CGFloat = peek ? 5.5 : closedEye
+        let restlessBlink = style == .restless && sin(t * 2.6) > 0.94
+        let secondEyeHeight: CGFloat = peek || restlessBlink ? 5.2 : 2.4
         ZStack {
             Capsule()
                 .fill(WorkshopTheme.cream.opacity(0.5))
-                .frame(width: 2, height: 9)
+                .frame(width: 2, height: 8)
                 .offset(y: -22)
             Circle()
                 .fill(bot.color)
-                .frame(width: 7, height: 7)
-                .offset(y: -28)
+                .frame(width: 6, height: 6)
+                .offset(y: -27)
                 .shadow(color: bot.color.opacity(0.7), radius: 2)
             Circle()
-                .fill(bot.color.opacity(0.8))
-                .frame(width: 8, height: 8)
-                .offset(x: -34, y: -2)
+                .fill(bot.color.opacity(0.82))
+                .frame(width: 7, height: 7)
+                .offset(x: -30, y: 0)
             Circle()
-                .fill(bot.color.opacity(0.8))
-                .frame(width: 8, height: 8)
-                .offset(x: 34, y: -2)
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(bot.color.opacity(0.82))
+                .frame(width: 7, height: 7)
+                .offset(x: 30, y: 0)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [bot.color.opacity(0.94), bot.color.opacity(0.62)],
@@ -2542,33 +2542,37 @@ struct WorkshopSleepingHead: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: 64, height: 46)
-                .offset(y: -2)
+                .frame(width: 58, height: 42)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .stroke(Color.white.opacity(0.16), lineWidth: 1)
-                        .offset(y: -2)
                 )
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(WorkshopTheme.canvasBottom.opacity(0.9))
-                .frame(width: 46, height: 28)
-                .offset(y: -2)
+                .frame(width: 42, height: 26)
             VStack(spacing: 4) {
-                HStack(spacing: 9) {
-                    Capsule()
-                        .fill(bot.color)
-                        .frame(width: 8, height: closedEye)
-                    Capsule()
-                        .fill(bot.color)
-                        .frame(width: 8, height: secondEyeHeight)
+                HStack(spacing: 8) {
+                    Capsule().fill(bot.color).frame(width: 7, height: 2.4)
+                    Capsule().fill(bot.color).frame(width: 7, height: secondEyeHeight)
                 }
                 Capsule()
                     .fill(bot.color.opacity(0.55))
-                    .frame(width: style == .snorer ? 9 : 5, height: 2)
+                    .frame(width: style == .snorer ? 8 : 5, height: 2)
             }
-            .offset(y: -2)
+            if style == .snorer {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(WorkshopTheme.cream.opacity(0.8))
+                    .frame(width: 43, height: 11)
+                    .overlay(
+                        HStack(spacing: 5) {
+                            Circle().fill(WorkshopTheme.cream.opacity(0.45)).frame(width: 3, height: 3)
+                            Circle().fill(WorkshopTheme.cream.opacity(0.45)).frame(width: 3, height: 3)
+                        }
+                    )
+                    .offset(y: -2)
+            }
         }
-        .frame(width: 78, height: 62)
+        .frame(width: 72, height: 56)
     }
 }
 
@@ -2579,150 +2583,233 @@ struct WorkshopSleepingBed: View {
     var body: some View {
         let t = time + bot.phase
         let style = bot.sleepStyle
-        let breathSpeed: Double = style == .restless ? 4.2 : (style == .snorer ? 2.2 : 1.25)
+        let breathSpeed: Double = style == .restless ? 4.6 : (style == .snorer ? 2.1 : 1.15)
         let breath = sin(t * breathSpeed)
         let headTilt: Double = {
             switch style {
             case .sideways: return -15 + sin(t * 0.9) * 3
-            case .restless: return sin(t * 3.1) * 9
-            case .snorer: return sin(t * 0.5) * 1.6
-            case .restful: return sin(t * 0.45) * 1.4
+            case .restless: return sin(t * 3.1) * 8
+            case .snorer: return sin(t * 0.5) * 1.5
+            case .restful: return sin(t * 0.45) * 1.3
             }
         }()
-        let tossLift: CGFloat = style == .restless && sin(t * 2.7) > 0.55 ? -5 : 0
-        let blanketLift = CGFloat(breath * (style == .restless ? 2.4 : (style == .snorer ? 2.0 : 1.4)))
-        let blanketTilt: Double = style == .restless ? sin(t * 3.4) * 2.4 : (style == .snorer ? sin(t * 2.2) * 0.8 : 0)
-        let headX: CGFloat = style == .sideways ? -46 : (style == .snorer ? -50 : -54)
-        let headY: CGFloat = -34 + tossLift - CGFloat(style == .snorer ? breath * 0.8 : 0)
+        let tossLift: CGFloat = style == .restless && sin(t * 2.7) > 0.55 ? -4 : 0
+        let blanketLift = CGFloat(breath * (style == .restless ? 2.2 : (style == .snorer ? 1.8 : 1.3)))
+        let blanketTilt: Double = style == .restless ? sin(t * 3.4) * 4.5 : (style == .snorer ? sin(t * 2.2) * 0.8 : 0)
+        let blanketDrop: CGFloat = style == .restless ? 7 : 0
+        let pillowTilt: Double = style == .restless ? 10 + sin(t * 2.9) * 5 : (style == .sideways ? -7 : 0)
         let snorePulse = (sin(t * 2.2) + 1) / 2
+        let wood = Color(red: 0.42, green: 0.31, blue: 0.23)
 
         return ZStack(alignment: .bottom) {
             Ellipse()
-                .fill(Color.black.opacity(0.35))
-                .frame(width: 196, height: 20)
+                .fill(Color.black.opacity(0.34))
+                .frame(width: 196, height: 18)
                 .blur(radius: 10)
-                .offset(y: 2)
+                .offset(y: 0)
 
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Color(red: 0.34, green: 0.27, blue: 0.21))
-                .frame(width: 10, height: 24)
-                .offset(x: -82, y: -8)
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Color(red: 0.34, green: 0.27, blue: 0.21))
-                .frame(width: 10, height: 24)
-                .offset(x: 82, y: -8)
+            // Legs
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(wood.opacity(0.9))
+                .frame(width: 9, height: 16)
+                .offset(x: -80, y: -2)
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(wood.opacity(0.9))
+                .frame(width: 9, height: 16)
+                .offset(x: 80, y: -2)
 
+            // Headboard (left) and footboard (right)
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [bot.color.opacity(0.55), bot.color.opacity(0.22)],
+                        colors: [bot.color.opacity(0.6), bot.color.opacity(0.25)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
-                .frame(width: 14, height: 62)
+                .frame(width: 15, height: 62)
                 .overlay(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .stroke(Color.white.opacity(0.13), lineWidth: 1)
+                )
+                .overlay(alignment: .top) {
+                    Circle()
+                        .fill(bot.color.opacity(0.85))
+                        .frame(width: 7, height: 7)
+                        .offset(y: 5)
+                }
+                .offset(x: -86, y: -14)
+
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [bot.color.opacity(0.52), bot.color.opacity(0.22)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 13, height: 36)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .stroke(Color.white.opacity(0.12), lineWidth: 1)
                 )
-                .offset(x: -84, y: -30)
+                .offset(x: 86, y: -14)
 
+            // Side rail + mattress
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [wood, wood.opacity(0.72)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 180, height: 12)
+                .offset(y: -14)
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [WorkshopTheme.cream.opacity(0.25), WorkshopTheme.cream.opacity(0.10)],
+                        colors: [WorkshopTheme.cream.opacity(0.34), WorkshopTheme.cream.opacity(0.14)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
-                .frame(width: 170, height: 28)
+                .frame(width: 166, height: 20)
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(Color.white.opacity(0.10), lineWidth: 1)
                 )
-                .offset(y: -16)
+                .offset(y: -24)
 
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(Color(red: 0.24, green: 0.19, blue: 0.15))
-                .frame(width: 182, height: 10)
-                .offset(y: -2)
-
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(WorkshopTheme.cream.opacity(style == .sideways ? 0.46 : 0.78))
-                .frame(width: 58, height: 24)
-                .rotationEffect(.degrees(style == .sideways ? -8 : 0))
-                .offset(x: -48, y: -28)
-
-            WorkshopSleepingHead(bot: bot, time: t, style: style)
-                .rotationEffect(.degrees(headTilt), anchor: .center)
-                .offset(x: headX, y: headY)
-
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            // Pillow
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [bot.color.opacity(0.72), bot.color.opacity(0.36)],
+                        colors: [WorkshopTheme.cream.opacity(0.88), WorkshopTheme.cream.opacity(0.58)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 56, height: 24)
+                .shadow(color: Color.black.opacity(0.22), radius: 4, y: 2)
+                .rotationEffect(.degrees(pillowTilt))
+                .offset(x: -49, y: -31)
+
+            // Sleeping head on the pillow
+            WorkshopSleepingHead(bot: bot, time: t, style: style)
+                .rotationEffect(.degrees(headTilt), anchor: .bottom)
+                .offset(x: -50, y: -38 + tossLift)
+
+            // Blanket mound over the body
+            BlanketShape()
+                .fill(
+                    LinearGradient(
+                        colors: [bot.color.opacity(0.78), bot.color.opacity(0.38)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: 118, height: 36)
+                .frame(width: 126, height: 46)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    BlanketShape()
                         .stroke(Color.white.opacity(0.14), lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
-                    Capsule()
-                        .fill(Color.white.opacity(0.18))
-                        .frame(width: 44, height: 2)
-                        .offset(x: 12, y: 8)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color.white.opacity(0.22))
+                        .frame(width: 34, height: 3)
+                        .offset(x: 10, y: 8)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    HStack(spacing: 4) {
+                        Capsule().fill(Color.white.opacity(0.14)).frame(width: 12, height: 2)
+                        Capsule().fill(Color.white.opacity(0.14)).frame(width: 8, height: 2)
+                    }
+                    .padding(.trailing, 12)
+                    .padding(.bottom, 9)
                 }
                 .rotationEffect(.degrees(blanketTilt), anchor: .bottomLeading)
-                .offset(x: 24, y: -20 - blanketLift * 0.35)
+                .offset(x: 25, y: -25 - blanketLift * 0.4 + blanketDrop)
 
             if style == .restless {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Capsule()
-                        .fill(bot.color.opacity(0.86))
-                        .frame(width: 22, height: 10)
-                        .rotationEffect(.degrees(sin(t * 4.2) * 20))
+                        .fill(bot.color.opacity(0.88))
+                        .frame(width: 20, height: 9)
+                        .rotationEffect(.degrees(sin(t * 4.2) * 22))
                     Capsule()
-                        .fill(bot.color.opacity(0.86))
-                        .frame(width: 22, height: 10)
-                        .rotationEffect(.degrees(-sin(t * 4.2) * 20))
+                        .fill(bot.color.opacity(0.88))
+                        .frame(width: 20, height: 9)
+                        .rotationEffect(.degrees(-sin(t * 4.2) * 22))
                 }
-                .offset(x: 78, y: -25 + CGFloat(sin(t * 3.8)) * 3)
+                .offset(x: 79, y: -30 + CGFloat(sin(t * 3.8)) * 4)
+                ForEach(0..<2, id: \.self) { index in
+                    Capsule()
+                        .fill(WorkshopTheme.cream.opacity(0.32))
+                        .frame(width: 2, height: 7)
+                        .rotationEffect(.degrees(Double(index == 0 ? -24 : 24)))
+                        .offset(x: -24 + CGFloat(index * 36), y: -78 - abs(sin(t * 2.9 + Double(index))) * 5)
+                }
             }
 
             if style == .snorer {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(WorkshopTheme.cream.opacity(0.74))
-                    .frame(width: 44, height: 10)
-                    .rotationEffect(.degrees(headTilt))
-                    .offset(x: headX, y: headY - 3)
                 Circle()
-                    .stroke(WorkshopTheme.cream.opacity(0.32 * (1 - snorePulse)), lineWidth: 1.5)
-                    .frame(width: 14 + snorePulse * 20, height: 10 + snorePulse * 14)
-                    .offset(x: 26, y: -50 + snorePulse * 4)
+                    .stroke(WorkshopTheme.cream.opacity(0.34 * (1 - snorePulse)), lineWidth: 1.5)
+                    .frame(width: 12 + snorePulse * 22, height: 9 + snorePulse * 15)
+                    .offset(x: -2, y: -66 + snorePulse * 4)
                     .opacity(1 - snorePulse * 0.8)
+                Text("z")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(bot.color.opacity(0.75))
+                    .offset(x: 4 + sin(t * 1.2) * 2, y: -84 - abs(sin(t * 1.1)) * 4)
+                    .opacity(0.3 + 0.45 * (0.5 + 0.5 * sin(t * 1.3)))
             }
 
             if style == .restful {
                 Text("z")
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(bot.color.opacity(0.72))
-                    .offset(x: -30 + sin(t * 1.1) * 2, y: -56 - abs(sin(t * 1.2)) * 4)
+                    .offset(x: -28 + sin(t * 1.1) * 2, y: -72 - abs(sin(t * 1.2)) * 4)
                     .opacity(0.35 + 0.4 * (0.5 + 0.5 * sin(t * 1.4)))
             }
 
             if style == .sideways {
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(WorkshopTheme.sky.opacity(0.28 + 0.12 * sin(t * 1.8)))
-                    .frame(width: 18, height: 10)
-                    .blur(radius: 4)
-                    .offset(x: 20, y: -24)
+                    .fill(WorkshopTheme.sky.opacity(0.35 + 0.15 * sin(t * 1.8)))
+                    .frame(width: 20, height: 12)
+                    .blur(radius: 5)
+                    .offset(x: 34, y: -40)
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(WorkshopTheme.sky.opacity(0.8))
+                    .frame(width: 8, height: 12)
+                    .rotationEffect(.degrees(18))
+                    .offset(x: 32, y: -34)
             }
         }
-        .frame(width: 200, height: 118)
+        .frame(width: 204, height: 126)
+    }
+}
+
+struct BlanketShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.42))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.minX + rect.width * 0.34, y: rect.minY),
+            control: CGPoint(x: rect.minX + rect.width * 0.12, y: rect.minY)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX - rect.width * 0.10, y: rect.minY + rect.height * 0.16),
+            control: CGPoint(x: rect.minX + rect.width * 0.66, y: rect.minY)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.60),
+            control: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.28)
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 
