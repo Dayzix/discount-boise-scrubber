@@ -448,6 +448,7 @@ final class AppModel: ObservableObject {
     @Published var cloudStatus: CloudConnectionStatus?
     @Published var isCheckingCloud = false
     @Published var cloudError: String?
+    @Published var sourceVersionShort = "local"
     @Published var scheduledIsRunning = false
     @Published var scheduledLogText = ""
     @Published var scheduledProgressText = ""
@@ -461,6 +462,7 @@ final class AppModel: ObservableObject {
     private var startedAt: Date?
     private var lastScheduledSyncCheck = Date.distantPast
     private var lastNightModePoll = Date.distantPast
+    private var lastVersionCheck = Date.distantPast
     private var isSyncingReports = false
     private var lastReportSyncError: String?
     private var loginCheckCompletions: [(Bool) -> Void] = []
@@ -478,6 +480,7 @@ final class AppModel: ObservableObject {
     let cliURL: URL
     let browsersURL: URL
     let dataDir: URL
+    let appVersion: String
 
     init() {
         ScrubberPaths.prepareManagedProjectAndUpdater()
@@ -485,9 +488,11 @@ final class AppModel: ObservableObject {
         cliURL = ScrubberPaths.cliURL
         browsersURL = ScrubberPaths.browsersURL
         dataDir = ScrubberPaths.dataDir
+        appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         try? fileManager.createDirectory(at: dataDir, withIntermediateDirectories: true)
 
         auctionDate = AppModel.defaultAuctionDate()
+        sourceVersionShort = AppModel.readSourceVersionShort(dataDir: dataDir)
         deepSeekConfigured = AppModel.checkDeepSeekKey()
         appendLog("Discount Boise Scrubber ready.\n")
         appendLog("Reports folder: \(reportsBase.path)\n\n")
@@ -507,6 +512,13 @@ final class AppModel: ObservableObject {
                    Date().timeIntervalSince(self.lastNightModePoll) >= 60 {
                     self.lastNightModePoll = Date()
                     self.refreshNightMode(repair: false)
+                }
+                if Date().timeIntervalSince(self.lastVersionCheck) >= 5 {
+                    self.lastVersionCheck = Date()
+                    let next = AppModel.readSourceVersionShort(dataDir: self.dataDir)
+                    if next != self.sourceVersionShort {
+                        self.sourceVersionShort = next
+                    }
                 }
             }
         }
@@ -556,6 +568,19 @@ final class AppModel: ObservableObject {
             }
         }
         return logical
+    }
+
+    static func readSourceVersionShort(dataDir: URL) -> String {
+        let stateURL = dataDir.appendingPathComponent("updater-state.json")
+        guard
+            let data = try? Data(contentsOf: stateURL),
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let sha = object["lastSha"] as? String,
+            !sha.isEmpty
+        else {
+            return "local"
+        }
+        return String(sha.prefix(7))
     }
 
     static func checkDeepSeekKey() -> Bool {
@@ -2314,12 +2339,15 @@ struct WorkshopRobot: View {
     let time: TimeInterval
     let isActive: Bool
     let isReady: Bool
+    let isSleeping: Bool
 
     var body: some View {
         let t = time + spec.phase
-        let bob = isActive ? sin(t * 5.0) * 3.0 - 2.0 : (isReady ? sin(t * 2.0) * 1.6 : sin(t * 1.2) * 1.2)
+        let bob = isActive
+            ? sin(t * 5.0) * 3.0 - 2.0
+            : (isSleeping ? sin(t * 0.8) * 1.8 - 1.0 : (isReady ? sin(t * 2.0) * 1.6 : sin(t * 1.2) * 1.2))
         let blink = sin(t * 1.12) > 0.965
-        let eyeHeight: CGFloat = blink ? 3 : (isActive ? 13 : 10)
+        let eyeHeight: CGFloat = isSleeping ? 2.4 : (blink ? 3 : (isActive ? 13 : 10))
         let armSwing = isActive ? sin(t * 10.0) * 17 : 0
         let pulse = isActive ? 0.65 + 0.35 * sin(t * 4.2) : 0.0
         let dark = WorkshopTheme.canvasBottom
@@ -2375,8 +2403,11 @@ struct WorkshopRobot: View {
                             Capsule().fill(spec.color).frame(width: 9, height: eyeHeight)
                         }
                         Capsule()
-                            .fill(spec.color.opacity(isActive || isReady ? 0.9 : 0.35))
-                            .frame(width: isReady ? 14 : (isActive ? 10 : 7), height: isActive || isReady ? 3 : 2)
+                            .fill(spec.color.opacity(isSleeping ? 0.45 : (isActive || isReady ? 0.9 : 0.35)))
+                            .frame(
+                                width: isSleeping ? 6 : (isReady ? 14 : (isActive ? 10 : 7)),
+                                height: isSleeping ? 2 : (isActive || isReady ? 3 : 2)
+                            )
                     }
                 }
 
@@ -2418,6 +2449,20 @@ struct WorkshopRobot: View {
                 .offset(y: -24)
             }
             .offset(y: bob)
+            .rotationEffect(.degrees(isSleeping ? sin(t * 0.65) * 1.6 : 0), anchor: .bottom)
+
+            if isSleeping {
+                Text("z")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(spec.color.opacity(0.75))
+                    .offset(x: 37 + sin(t * 1.3) * 2, y: -40 - abs(sin(t * 1.1)) * 4)
+                    .opacity(0.35 + 0.4 * (0.5 + 0.5 * sin(t * 1.4)))
+                Text("z")
+                    .font(.system(size: 8, weight: .bold, design: .rounded))
+                    .foregroundStyle(spec.color.opacity(0.55))
+                    .offset(x: 47 + sin(t * 1.4 + 0.8) * 2, y: -50 - abs(sin(t * 1.0 + 0.6)) * 4)
+                    .opacity(0.25 + 0.35 * (0.5 + 0.5 * sin(t * 1.2 + 1)))
+            }
         }
         .frame(width: 128, height: 122)
     }
@@ -2458,12 +2503,15 @@ struct WorkshopBotStation: View {
     let time: TimeInterval
     let isActive: Bool
     let isReady: Bool
+    let isSleeping: Bool
     let bubble: String
 
     var body: some View {
         VStack(spacing: 0) {
             Group {
-                if !bubble.isEmpty {
+                if isSleeping {
+                    dreamBubble
+                } else if !bubble.isEmpty {
                     VStack(spacing: 3) {
                         Text(bubble)
                             .font(.system(size: 10.5, weight: .semibold))
@@ -2496,7 +2544,13 @@ struct WorkshopBotStation: View {
                         .blur(radius: 26)
                         .offset(y: -12)
                 }
-                WorkshopRobot(spec: bot, time: time, isActive: isActive, isReady: isReady)
+                WorkshopRobot(
+                    spec: bot,
+                    time: time,
+                    isActive: isActive,
+                    isReady: isReady,
+                    isSleeping: isSleeping
+                )
                 WorkshopLaptop(icon: bot.icon, color: bot.color, isActive: isActive, time: time)
                     .offset(y: -4)
             }
@@ -2534,6 +2588,43 @@ struct WorkshopBotStation: View {
                 .padding(.top, 1)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var dreamBubble: some View {
+        let drift = sin(time * 1.15 + bot.phase) * 2.0
+        let alpha = 0.84 + 0.12 * sin(time * 1.45 + bot.phase)
+        return VStack(spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(WorkshopTheme.amber)
+                Text("Dreaming of 30% or more")
+                    .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                    .foregroundStyle(WorkshopTheme.cream.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(bot.color.opacity(0.11))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(bot.color.opacity(0.22), lineWidth: 1)
+            )
+            HStack(spacing: 2) {
+                Circle()
+                    .fill(bot.color.opacity(0.38))
+                    .frame(width: 3, height: 3)
+                Circle()
+                    .fill(bot.color.opacity(0.28))
+                    .frame(width: 2, height: 2)
+            }
+        }
+        .opacity(alpha)
+        .offset(y: drift)
     }
 }
 
@@ -2578,6 +2669,7 @@ struct WorkshopStageView: View {
                                 time: t,
                                 isActive: phase.activeIndex == index,
                                 isReady: phase == .ready,
+                                isSleeping: phase == .sleeping,
                                 bubble: bubble(for: index)
                             )
                         }
@@ -2955,10 +3047,8 @@ struct ContentView: View {
     private var workshopPhase: WorkshopPhase {
         if let previewPhase { return previewPhase }
         if !isBusy {
-            if let code = model.lastExitCode {
-                return (code == 0 || code == 3) ? .ready : .sleeping
-            }
-            return model.stats == nil ? .sleeping : .ready
+            // Nothing running: the crew curls up and dreams of clearing 30%.
+            return .sleeping
         }
         let progress = model.missionProgressText.lowercased()
         let source = model.scheduledIsRunning ? model.scheduledLogText : model.log
@@ -3050,6 +3140,19 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help(model.cloudSummary)
             }
+
+            HStack(spacing: 4) {
+                Text("v\(model.appVersion)")
+                Text("·")
+                Text("src \(model.sourceVersionShort)")
+            }
+            .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+            .foregroundStyle(WorkshopTheme.soft)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color.black.opacity(0.24)))
+            .overlay(Capsule().stroke(WorkshopTheme.line, lineWidth: 1))
+            .help("App UI v\(model.appVersion) · live source commit \(model.sourceVersionShort)")
 
             HStack(spacing: 6) {
                 Image(systemName: "calendar")
