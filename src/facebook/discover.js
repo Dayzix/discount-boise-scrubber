@@ -324,7 +324,7 @@ export async function discoverAuctionPosts({
   const historical = targetDateKey < todayKey;
   const targetParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(targetDateKey);
   const defaultHistoricalSearch = targetParts
-    ? `Auction Ends ${Number(targetParts[2])}/${Number(targetParts[3])} at`
+    ? `Auction Ends Today ${Number(targetParts[2])}/${Number(targetParts[3])} at`
     : '';
   const effectiveSearchQuery =
     searchQuery !== null && searchQuery !== undefined
@@ -603,7 +603,7 @@ export function buildHistoricalSearchQueries(targetDateKey) {
     const hour12 = hour24 % 12 || 12;
     const marker = hour24 >= 12 ? 'pm' : 'am';
     queries.push(
-      `Auction Ends ${month}/${day} at ${hour12}:${String(minute).padStart(2, '0')}${marker}`,
+      `Auction Ends Today ${month}/${day} at ${hour12}:${String(minute).padStart(2, '0')}${marker}`,
     );
   }
   return queries;
