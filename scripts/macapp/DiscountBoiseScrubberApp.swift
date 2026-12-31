@@ -2172,6 +2172,13 @@ enum WorkshopTheme {
     static let faint = Color(red: 0.96, green: 0.93, blue: 0.88).opacity(0.40)
 }
 
+enum WorkshopSleepStyle {
+    case restful
+    case sideways
+    case restless
+    case snorer
+}
+
 struct WorkshopBotSpec: Identifiable {
     let id: String
     let name: String
@@ -2179,6 +2186,7 @@ struct WorkshopBotSpec: Identifiable {
     let icon: String
     let color: Color
     let phase: Double
+    let sleepStyle: WorkshopSleepStyle
 }
 
 enum WorkshopPhase {
@@ -2236,10 +2244,10 @@ enum WorkshopPhase {
 }
 
 private let workshopBots: [WorkshopBotSpec] = [
-    WorkshopBotSpec(id: "scout", name: "Scout", role: "Find posts", icon: "magnifyingglass", color: WorkshopTheme.clay, phase: 0.0),
-    WorkshopBotSpec(id: "reader", name: "Reader", role: "Read bids", icon: "book.closed.fill", color: WorkshopTheme.sky, phase: 1.7),
-    WorkshopBotSpec(id: "tally", name: "Tally", role: "Build sheet", icon: "sum", color: WorkshopTheme.amber, phase: 3.1),
-    WorkshopBotSpec(id: "courier", name: "Courier", role: "Send to iPhone", icon: "paperplane.fill", color: WorkshopTheme.mint, phase: 4.4)
+    WorkshopBotSpec(id: "scout", name: "NIggy", role: "Find posts", icon: "magnifyingglass", color: WorkshopTheme.clay, phase: 0.0, sleepStyle: .restful),
+    WorkshopBotSpec(id: "reader", name: "Unemployed Dave", role: "Read bids", icon: "book.closed.fill", color: WorkshopTheme.sky, phase: 1.7, sleepStyle: .sideways),
+    WorkshopBotSpec(id: "tally", name: "Crashout", role: "Build sheet", icon: "sum", color: WorkshopTheme.amber, phase: 3.1, sleepStyle: .restless),
+    WorkshopBotSpec(id: "courier", name: "MR FuckYoBitch", role: "Send to iPhone", icon: "paperplane.fill", color: WorkshopTheme.mint, phase: 4.4, sleepStyle: .snorer)
 ]
 
 enum ControlRoomTab: String, CaseIterable, Identifiable {
@@ -2498,6 +2506,226 @@ struct WorkshopLaptop: View {
     }
 }
 
+struct WorkshopSleepingHead: View {
+    let bot: WorkshopBotSpec
+    let time: TimeInterval
+    let style: WorkshopSleepStyle
+
+    var body: some View {
+        let t = time
+        let closedEye: CGFloat = 2.4
+        let peek = style == .sideways && sin(t * 0.85) > 0.9
+        let secondEyeHeight: CGFloat = peek ? 5.5 : closedEye
+        ZStack {
+            Capsule()
+                .fill(WorkshopTheme.cream.opacity(0.5))
+                .frame(width: 2, height: 9)
+                .offset(y: -22)
+            Circle()
+                .fill(bot.color)
+                .frame(width: 7, height: 7)
+                .offset(y: -28)
+                .shadow(color: bot.color.opacity(0.7), radius: 2)
+            Circle()
+                .fill(bot.color.opacity(0.8))
+                .frame(width: 8, height: 8)
+                .offset(x: -34, y: -2)
+            Circle()
+                .fill(bot.color.opacity(0.8))
+                .frame(width: 8, height: 8)
+                .offset(x: 34, y: -2)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [bot.color.opacity(0.94), bot.color.opacity(0.62)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 64, height: 46)
+                .offset(y: -2)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(Color.white.opacity(0.16), lineWidth: 1)
+                        .offset(y: -2)
+                )
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(WorkshopTheme.canvasBottom.opacity(0.9))
+                .frame(width: 46, height: 28)
+                .offset(y: -2)
+            VStack(spacing: 4) {
+                HStack(spacing: 9) {
+                    Capsule()
+                        .fill(bot.color)
+                        .frame(width: 8, height: closedEye)
+                    Capsule()
+                        .fill(bot.color)
+                        .frame(width: 8, height: secondEyeHeight)
+                }
+                Capsule()
+                    .fill(bot.color.opacity(0.55))
+                    .frame(width: style == .snorer ? 9 : 5, height: 2)
+            }
+            .offset(y: -2)
+        }
+        .frame(width: 78, height: 62)
+    }
+}
+
+struct WorkshopSleepingBed: View {
+    let bot: WorkshopBotSpec
+    let time: TimeInterval
+
+    var body: some View {
+        let t = time + bot.phase
+        let style = bot.sleepStyle
+        let breathSpeed: Double = style == .restless ? 4.2 : (style == .snorer ? 2.2 : 1.25)
+        let breath = sin(t * breathSpeed)
+        let headTilt: Double = {
+            switch style {
+            case .sideways: return -15 + sin(t * 0.9) * 3
+            case .restless: return sin(t * 3.1) * 9
+            case .snorer: return sin(t * 0.5) * 1.6
+            case .restful: return sin(t * 0.45) * 1.4
+            }
+        }()
+        let tossLift: CGFloat = style == .restless && sin(t * 2.7) > 0.55 ? -5 : 0
+        let blanketLift = CGFloat(breath * (style == .restless ? 2.4 : (style == .snorer ? 2.0 : 1.4)))
+        let blanketTilt: Double = style == .restless ? sin(t * 3.4) * 2.4 : (style == .snorer ? sin(t * 2.2) * 0.8 : 0)
+        let headX: CGFloat = style == .sideways ? -46 : (style == .snorer ? -50 : -54)
+        let headY: CGFloat = -34 + tossLift - CGFloat(style == .snorer ? breath * 0.8 : 0)
+        let snorePulse = (sin(t * 2.2) + 1) / 2
+
+        return ZStack(alignment: .bottom) {
+            Ellipse()
+                .fill(Color.black.opacity(0.35))
+                .frame(width: 196, height: 20)
+                .blur(radius: 10)
+                .offset(y: 2)
+
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color(red: 0.34, green: 0.27, blue: 0.21))
+                .frame(width: 10, height: 24)
+                .offset(x: -82, y: -8)
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color(red: 0.34, green: 0.27, blue: 0.21))
+                .frame(width: 10, height: 24)
+                .offset(x: 82, y: -8)
+
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [bot.color.opacity(0.55), bot.color.opacity(0.22)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 14, height: 62)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                )
+                .offset(x: -84, y: -30)
+
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [WorkshopTheme.cream.opacity(0.25), WorkshopTheme.cream.opacity(0.10)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 170, height: 28)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                )
+                .offset(y: -16)
+
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color(red: 0.24, green: 0.19, blue: 0.15))
+                .frame(width: 182, height: 10)
+                .offset(y: -2)
+
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(WorkshopTheme.cream.opacity(style == .sideways ? 0.46 : 0.78))
+                .frame(width: 58, height: 24)
+                .rotationEffect(.degrees(style == .sideways ? -8 : 0))
+                .offset(x: -48, y: -28)
+
+            WorkshopSleepingHead(bot: bot, time: t, style: style)
+                .rotationEffect(.degrees(headTilt), anchor: .center)
+                .offset(x: headX, y: headY)
+
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [bot.color.opacity(0.72), bot.color.opacity(0.36)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 118, height: 36)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                )
+                .overlay(alignment: .topLeading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.18))
+                        .frame(width: 44, height: 2)
+                        .offset(x: 12, y: 8)
+                }
+                .rotationEffect(.degrees(blanketTilt), anchor: .bottomLeading)
+                .offset(x: 24, y: -20 - blanketLift * 0.35)
+
+            if style == .restless {
+                HStack(spacing: 6) {
+                    Capsule()
+                        .fill(bot.color.opacity(0.86))
+                        .frame(width: 22, height: 10)
+                        .rotationEffect(.degrees(sin(t * 4.2) * 20))
+                    Capsule()
+                        .fill(bot.color.opacity(0.86))
+                        .frame(width: 22, height: 10)
+                        .rotationEffect(.degrees(-sin(t * 4.2) * 20))
+                }
+                .offset(x: 78, y: -25 + CGFloat(sin(t * 3.8)) * 3)
+            }
+
+            if style == .snorer {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(WorkshopTheme.cream.opacity(0.74))
+                    .frame(width: 44, height: 10)
+                    .rotationEffect(.degrees(headTilt))
+                    .offset(x: headX, y: headY - 3)
+                Circle()
+                    .stroke(WorkshopTheme.cream.opacity(0.32 * (1 - snorePulse)), lineWidth: 1.5)
+                    .frame(width: 14 + snorePulse * 20, height: 10 + snorePulse * 14)
+                    .offset(x: 26, y: -50 + snorePulse * 4)
+                    .opacity(1 - snorePulse * 0.8)
+            }
+
+            if style == .restful {
+                Text("z")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(bot.color.opacity(0.72))
+                    .offset(x: -30 + sin(t * 1.1) * 2, y: -56 - abs(sin(t * 1.2)) * 4)
+                    .opacity(0.35 + 0.4 * (0.5 + 0.5 * sin(t * 1.4)))
+            }
+
+            if style == .sideways {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(WorkshopTheme.sky.opacity(0.28 + 0.12 * sin(t * 1.8)))
+                    .frame(width: 18, height: 10)
+                    .blur(radius: 4)
+                    .offset(x: 20, y: -24)
+            }
+        }
+        .frame(width: 200, height: 118)
+    }
+}
+
 struct WorkshopBotStation: View {
     let bot: WorkshopBotSpec
     let time: TimeInterval
@@ -2536,49 +2764,56 @@ struct WorkshopBotStation: View {
             }
             .frame(height: 54, alignment: .bottom)
 
-            ZStack(alignment: .bottom) {
-                if isActive {
-                    Circle()
-                        .fill(bot.color.opacity(0.18))
-                        .frame(width: 150, height: 150)
-                        .blur(radius: 26)
-                        .offset(y: -12)
-                }
-                WorkshopRobot(
-                    spec: bot,
-                    time: time,
-                    isActive: isActive,
-                    isReady: isReady,
-                    isSleeping: isSleeping
-                )
-                WorkshopLaptop(icon: bot.icon, color: bot.color, isActive: isActive, time: time)
-                    .offset(y: -4)
-            }
-            .frame(height: 130)
-
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [WorkshopTheme.cardStrong, WorkshopTheme.card],
-                        startPoint: .top,
-                        endPoint: .bottom
+            if isSleeping {
+                WorkshopSleepingBed(bot: bot, time: time)
+                    .frame(height: 130)
+            } else {
+                ZStack(alignment: .bottom) {
+                    if isActive {
+                        Circle()
+                            .fill(bot.color.opacity(0.18))
+                            .frame(width: 150, height: 150)
+                            .blur(radius: 26)
+                            .offset(y: -12)
+                    }
+                    WorkshopRobot(
+                        spec: bot,
+                        time: time,
+                        isActive: isActive,
+                        isReady: isReady,
+                        isSleeping: false
                     )
-                )
-                .frame(width: 172, height: 12)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(WorkshopTheme.line, lineWidth: 1)
-                )
-                .padding(.top, 2)
+                    WorkshopLaptop(icon: bot.icon, color: bot.color, isActive: isActive, time: time)
+                        .offset(y: -4)
+                }
+                .frame(height: 130)
+
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [WorkshopTheme.cardStrong, WorkshopTheme.card],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: 172, height: 12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(WorkshopTheme.line, lineWidth: 1)
+                    )
+                    .padding(.top, 2)
+            }
 
             HStack(spacing: 6) {
                 Image(systemName: bot.icon)
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(bot.color.opacity(isActive ? 1 : 0.65))
-                Text(bot.name.uppercased())
-                    .font(.system(size: 10, weight: .heavy, design: .rounded))
-                    .tracking(1.1)
-                    .foregroundStyle(WorkshopTheme.cream.opacity(isActive ? 1 : 0.68))
+                Text(bot.name)
+                    .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                    .tracking(0.7)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.62)
+                    .foregroundStyle(WorkshopTheme.cream.opacity(isActive ? 1 : 0.72))
             }
             .padding(.top, 8)
 
@@ -3103,7 +3338,7 @@ struct ContentView: View {
                         .background(Capsule().fill(statusColor(model.statusTitle).opacity(0.14)))
                         .overlay(Capsule().stroke(statusColor(model.statusTitle).opacity(0.32), lineWidth: 1))
                 }
-                Text("Night workshop · read-only on Facebook · simple and local")
+                Text("Night workshop · read-only on Facebook")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(WorkshopTheme.faint)
             }
