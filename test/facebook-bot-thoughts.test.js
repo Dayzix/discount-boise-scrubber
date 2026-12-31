@@ -46,6 +46,8 @@ test('bot thoughts return short harmless per-bot text pools', async () => {
   assert.ok(requests[0].body.temperature > 0.2);
   assert.match(requests[0].body.messages[1].content, /NIggy/);
   assert.match(requests[0].body.messages[1].content, /cannot take any actions/i);
+  assert.match(requests[0].body.messages[1].content, /Facebook captchas/i);
+  assert.match(requests[0].body.messages[1].content, /never give actual instructions/i);
 });
 
 test('bot thoughts skip cleanly without a key and cap long replies', async () => {
@@ -68,7 +70,13 @@ test('bot thoughts skip cleanly without a key and cap long replies', async () =>
             message: {
               content: JSON.stringify({
                 thoughts: {
-                  scout: [longText, '  "quoted thought"  ', ''],
+                  scout: [
+                    longText,
+                    '  "quoted thought"  ',
+                    '',
+                    'Use a proxy to bypass captcha',
+                    'https://example.invalid',
+                  ],
                 },
               }),
             },

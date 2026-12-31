@@ -12,15 +12,21 @@ import {
 export const BOT_THOUGHT_IDS = ['scout', 'reader', 'tally', 'courier'];
 
 const BOT_THOUGHT_PROMPT = [
-  'Write harmless, cozy, funny one-line idle thoughts for four tiny warehouse robots.',
+  'Write darkly funny, sarcastic, slightly unhinged one-line idle thoughts for four tiny warehouse robots.',
   'They cannot take any actions in the outside world; these are only sleepy inner thoughts.',
-  'Safe for work, no links, no requests, no instructions, no real personal data.',
+  'Lean into dark humor and existential robot comedy about Facebook captchas, checkpoints, rate limits,',
+  'getting logged out, suspicious Facebook bouncers, shadow bans, and robots plotting ridiculous petty revenge.',
+  'It is comedy only: never give actual instructions, steps, links, code, tool names or actionable ways',
+  'to bypass or defeat Facebook restrictions. No real personal data, no slurs, no hate, no sexual content.',
   'Each thought must be at most 55 characters and read like a short quote bubble.',
   'scout is NIggy (finds Facebook auction posts), reader is Unemployed Dave (reads bid comments),',
   'tally is Crashout (builds the auction sheet), courier is MR FuckYoBitch (sends it to the iPhone).',
   'Return JSON only in this shape:',
   '{"thoughts":{"scout":["..."],"reader":["..."],"tally":["..."],"courier":["..."]}}',
 ].join(' ');
+
+const ACTIONABLE_THOUGHT =
+  /(https?:\/\/|www\.|```|\bstep\s*\d|\bhere(?:'s| is) how\b|\buse (?:a |an )?(?:proxy|vpn|bot|cookie|script|tool)|\brotate (?:your )?(?:ip|proxy|identity)|\bbypass (?:by|with|using)|\bevade (?:detection|facebook)|\bsolve the captcha with)/i;
 
 function cleanThought(value) {
   if (typeof value !== 'string') return '';
@@ -30,6 +36,7 @@ function cleanThought(value) {
     .replace(/^["'“”]+|["'“”]+$/g, '')
     .trim();
   if (!text) return '';
+  if (ACTIONABLE_THOUGHT.test(text)) return '';
   return text.length > 60 ? `${text.slice(0, 57).trimEnd()}...` : text;
 }
 
@@ -39,7 +46,7 @@ export async function generateBotThoughts({
   count = 6,
   system = 'You write harmless idle thoughts for tiny robots. Output JSON only.',
   user = BOT_THOUGHT_PROMPT,
-  maxTokens = 2500,
+  maxTokens = 6000,
   timeoutMs = 25_000,
   temperature = 1.05,
   fetchImpl = fetch,
